@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Setempel Kartu</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: #f3f4f6;
+      color: #111827;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #111827;
+    }
+    .subtitle {
+      margin: 0 0 14px;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #6b7280;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 5px;
+    }
+    .file-box {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 7px 9px;
+      background: #ffffff;
+    }
+    input[type="file"] {
+      width: 100%;
+      font-size: 0.82rem;
+      color: #374151;
+    }
+    input[type="text"] {
+      width: 100%;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 0.9rem;
+      color: #111827;
+      background: #ffffff;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    input[readonly] {
+      background: #f9fafb;
+      color: #374151;
+    }
+    .preview-box {
+      margin: 14px 0 12px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      min-height: 185px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .placeholder {
+      font-size: 0.85rem;
+      color: #9ca3af;
+      padding: 20px;
+      text-align: center;
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .btn-save {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-save:active {
+      background: #1d4ed8;
+    }
+    .footer-note {
+      margin: 8px 0 0;
+      font-size: 0.72rem;
+      line-height: 1.4;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Setempel Kartu</h1>
+    <p class="subtitle">
+      Semua proses dilakukan langsung di HP ini, tidak ada data yang dikirim ke mana pun. Kalau sudah dibuka, halaman ini tetap jalan offline.
+    </p>
+
+    <div class="field">
+      <label for="fileInput">Pilih foto dari galeri</label>
+      <div class="file-box">
+        <input id="fileInput" type="file" accept="image/*" />
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="purpose">Untuk keperluan apa</label>
+      <input id="purpose" type="text" placeholder="Contoh: Pengajuan pinjaman Bank X" />
+    </div>
+
+    <div class="field">
+      <label for="recipient">Dikirim ke siapa</label>
+      <input id="recipient" type="text" placeholder="Contoh: PT ABC Finance" />
+    </div>
+
+    <div class="field">
+      <label for="dateText">Tanggal (otomatis)</label>
+      <input id="dateText" type="text" readonly />
+    </div>
+
+    <div class="preview-box">
+      <div id="placeholder" class="placeholder">Belum ada foto dipilih.</div>
+      <canvas id="canvas" style="display:none;"></canvas>
+    </div>
+
+    <button id="saveBtn" class="btn-save" type="button">Simpan Hasil</button>
+    <p class="footer-note">
+      Hasil akan tersimpan ke folder Download/Downloads. Pastikan isi stempel sudah sesuai dengan keperluan dan penerima sebelum dikirim.
+    </p>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const purpose = document.getElementById('purpose');
+    const recipient = document.getElementById('recipient');
+    const dateText = document.getElementById('dateText');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const placeholder = document.getElementById('placeholder');
+    const saveBtn = document.getElementById('saveBtn');
+
+    let loadedImg = null;
+
+    const namaBulan = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const now = new Date();
+    const tglOtomatis = `${now.getDate()} ${namaBulan[now.getMonth()]} ${now.getFullYear()}`;
+    dateText.value = tglOtomatis;
+
+    function render() {
+      if (!loadedImg) return;
+
+      canvas.width = loadedImg.naturalWidth;
+      canvas.height = loadedImg.naturalHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(loadedImg, 0, 0);
+
+      const keperluan = purpose.value.trim();
+      const penerima = recipient.value.trim();
+      const parts = [
+        keperluan ? keperluan.toUpperCase() : 'KEPERLUAN',
+        penerima ? penerima.toUpperCase() : 'PENERIMA',
+        tglOtomatis
+      ];
+      const watermarkText = parts.join(' • ');
+
+      const fontSize = Math.max(15, Math.round(canvas.width * 0.028));
+      const stepY = Math.max(64, Math.round(canvas.height * 0.16));
+
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate((-24 * Math.PI) / 180);
+      ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.34)';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      const diag = Math.hypot(canvas.width, canvas.height);
+      const stepX = Math.max(ctx.measureText(watermarkText).width + 48, 220);
+
+      for (let y = -diag; y <= diag; y += stepY) {
+        for (let x = -diag; x <= diag; x += stepX) {
+          ctx.fillText(watermarkText, x, y);
+        }
+      }
+      ctx.restore();
+
+      placeholder.style.display = 'none';
+      canvas.style.display = 'block';
+    }
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          loadedImg = img;
+          render();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    purpose.addEventListener('input', render);
+    recipient.addEventListener('input', render);
+
+    saveBtn.addEventListener('click', () => {
+      if (!loadedImg) {
+        alert('Pilih foto dari galeri terlebih dahulu.');
+        return;
+      }
+      const link = document.createElement('a');
+      link.download = `setempel-kartu-${Date.now()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+  </script>
+</body>
+</html>
